@@ -75,12 +75,19 @@ for doc in docs:
     doc_id = doc['id']
     file_name = doc['file']
     file_path = docs_dir / file_name
+    out_file_name = doc_id + ".json"
     if not file_path.exists():
         raise FileNotFoundError(f"Missing document file for {doc_id}: {file_path}")
         
+    with open(file_path,'r',encoding='utf-8') as f:
+        text = f.read()
+        
+    out_json = [{"data":{"text":text}}]
     for user in doc["assigned_to"]:
-        user_docs_dir = BASE / "users" / user / "docs" / file_name
-        shutil.copy(file_path,user_docs_dir)
+        user_docs_dir = BASE / "users" / user / "docs" / out_file_name
+        with open(user_docs_dir,'w',encoding='utf-8') as f:
+            json.dump(out_json,f)
+        # shutil.copy(file_path,user_docs_dir)
 
 
     
