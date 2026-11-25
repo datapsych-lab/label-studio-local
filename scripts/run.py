@@ -2,9 +2,8 @@ import os
 import subprocess
 import webbrowser
 import time
+import threading
 from pathlib import Path
-from urllib.request import urlopen, Request
-from urllib.error import URLError, HTTPError
 
 USER_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = USER_DIR.parents[1]
@@ -16,59 +15,58 @@ HOST = "127.0.0.1"
 PORT = "8080"
 
 
-def wait_for_label_studio(base_url, process, timeout_seconds=90, check_interval=1):
+def stream_label_studio_output(process, ready_event):
     """
-    Wait until Label Studio is actually ready before opening the browser.
+    Continuously print Label Studio output.
 
-    Uses the /health endpoint when available.
+    When a known startup message is seen, signal that Label Studio is ready.
     """
 
-    health_url = f"{base_url}/health"
+    ready_phrases = [
+        "Starting development server",
+        "Quit the server with",
+        "Label Studio is up",
+        "Label Studio is running",
+    ]
+
+    if process.stdout is None:
+        return
+
+    for line in process.stdout:
+        print(line, end="")
+
+        if any(phrase in line for phrase in ready_phrases):
+            ready_event.set()
+
+
+def wait_for_label_studio(process, ready_event, timeout_seconds=90):
+    """
+    Wait until Label Studio appears to be ready based on its terminal output.
+
+    This does not query the Label Studio URL or /health endpoint.
+    """
 
     print("Waiting for Label Studio to start...")
-    print(f"Checking: {health_url}")
 
     start_time = time.time()
-    last_error = None
 
     while time.time() - start_time < timeout_seconds:
         # If the process exited, fail early.
         if process.poll() is not None:
             raise RuntimeError(
-                "Label Studio exited before it became available. "
+                "Label Studio exited before it became ready. "
                 "Check the terminal output above for errors."
             )
 
-        try:
-            request = Request(
-                health_url,
-                headers={
-                    "User-Agent": "LabelStudioLocalRunner/1.0",
-                    "Cache-Control": "no-cache",
-                },
-            )
+        if ready_event.is_set():
+            print("Label Studio appears to be ready.")
+            return
 
-            with urlopen(request, timeout=3) as response:
-                status = response.getcode()
-
-                if status == 200:
-                    print("Label Studio is ready.")
-                    return
-
-        except HTTPError as e:
-            last_error = f"HTTPError {e.code}"
-        except URLError as e:
-            last_error = f"URLError {e.reason}"
-        except TimeoutError as e:
-            last_error = f"TimeoutError {e}"
-        except Exception as e:
-            last_error = repr(e)
-
-        time.sleep(check_interval)
+        time.sleep(0.25)
 
     raise TimeoutError(
-        f"Timed out waiting for Label Studio to start at {base_url} "
-        f"after {timeout_seconds} seconds. Last error: {last_error}"
+        f"Timed out waiting for Label Studio to start after "
+        f"{timeout_seconds} seconds."
     )
 
 
@@ -89,6 +87,8 @@ def main():
     print(f"Using data directory: {LABEL_STUDIO_DATA_DIR}")
     print(f"URL: {url}")
 
+    ready_event = threading.Event()
+
     process = subprocess.Popen(
         [
             "label-studio",
@@ -99,10 +99,25 @@ def main():
             PORT,
         ],
         env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
     )
 
+    output_thread = threading.Thread(
+        target=stream_label_studio_output,
+        args=(process, ready_event),
+        daemon=True,
+    )
+    output_thread.start()
+
     try:
-        wait_for_label_studio(url, process, timeout_seconds=5*60)
+        wait_for_label_studio(
+            process,
+            ready_event,
+            timeout_seconds=5 * 60,
+        )
 
         print(f"Opening browser: {url}")
         try:
