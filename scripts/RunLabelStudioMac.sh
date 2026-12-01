@@ -17,7 +17,7 @@ echo
 CURRENT_DIR="$(pwd)"
 
 # Set LABEL_STUDIO_DATA_DIR to <current directory>/label_studio_data
-export LABEL_STUDIO_DATA_DIR="$CURRENT_DIR/label_studio_data"
+export LABEL_STUDIO_BASE_DATA_DIR="$CURRENT_DIR/label_studio_data"
 
 # Run Label Studio
 label-studio start
