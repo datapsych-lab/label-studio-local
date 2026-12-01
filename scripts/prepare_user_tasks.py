@@ -37,11 +37,13 @@ for user in users:
     # create user dir if not exists
     user_dir.mkdir(parents=True, exist_ok=True)
 
-    run_script_file = BASE / "scripts" / "run.py"
-    shutil.copy(run_script_file,user_dir)
-    
+    # run_script_file = BASE / "scripts" / "run.py"
+    # shutil.copy(run_script_file,user_dir)
 
-    run_script_file = BASE / "scripts" / "Run Label Studio.bat"
+    run_script_file = BASE / "scripts" / "RunLabelStudioWindows.bat"
+    shutil.copy(run_script_file,user_dir)
+
+    run_script_file = BASE / "scripts" / "RunLabelStudioMac.sh"
     shutil.copy(run_script_file,user_dir)
     
     user_docs_dir = user_dir / "docs"
