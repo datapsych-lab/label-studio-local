@@ -11,24 +11,37 @@ echo and press Ctrl+C, then Y, to stop Label Studio.
 echo ============================================
 echo.
 
-where python >nul 2>nul
-if %ERRORLEVEL% EQU 0 (
-    python run.py
-    goto end
-)
+setlocal
 
-where py >nul 2>nul
-if %ERRORLEVEL% EQU 0 (
-    py run.py
-    goto end
-)
+REM Get the current working directory
+set "CURRENT_DIR=%cd%"
 
-echo.
-echo ERROR: Python was not found.
-echo Please contact the project coordinator.
-echo.
+REM Set LABEL_STUDIO_DATA_DIR to <current directory>\label_studio_data
+set "LABEL_STUDIO_DATA_DIR=%CURRENT_DIR%\label_studio_data"
 
-:end
-echo.
-echo Annotation tool has stopped.
-pause
+REM Run Label Studio
+label-studio start
+
+endlocal
+
+@REM  where python >nul 2>nul
+@REM  if %ERRORLEVEL% EQU 0 (
+@REM      python run.py
+@REM      goto end
+@REM  )
+
+@REM  where py >nul 2>nul
+@REM  if %ERRORLEVEL% EQU 0 (
+@REM      py run.py
+@REM      goto end
+@REM  )
+
+@REM  echo.
+@REM  echo ERROR: Python was not found.
+@REM  echo Please contact the project coordinator.
+@REM  echo.
+
+@REM  :end
+@REM  echo.
+@REM  echo Annotation tool has stopped.
+@REM  pause
